@@ -1,0 +1,125 @@
+create database TEST;
+use test;
+
+create table customers
+(CustomerID int primary key auto_increment,
+name varchar(100),
+email varchar(100)
+);
+
+insert into customers (name,email) values
+("Alice Johnson","alice@example.com"),
+("Bob Smith","bob@example.com"),
+("Charlie Brown","charlie@example.com");
+
+create table orders (
+OrderID int primary key auto_increment,
+CustomerID int,
+OrderDate date,
+Foreign key(CustomerID) references customers(CustomerID)
+);
+
+show tables;
+select * from customers;
+
+insert into orders 
+(CustomerID,OrderDate) values
+(1,"2024-03-01"),
+(2,"2024-03-05"),
+(1,"2024-03-10");
+
+create table OrderDetails
+(OrderDetailID int primary key auto_increment,
+OrderID int,
+ProductName varchar (100),
+Quantity int,
+Price decimal(10,2),
+foreign key(OrderID) references Orders(OrderID));
+
+insert into OrderDetails (
+OrderID,ProductName,Quantity,Price) values
+(1,"Laptop",1,1200.00),
+(1,"Mouse",2,25.00),
+(2,"Keyboard",1,100.00),
+(3,"Monitor",1,300.00),
+(3,"Mouse Pad",1,15.00);
+
+show tables;
+select * from customers;
+
+-- Que no. 1 
+
+delimiter $
+
+create procedure GetCustomerOrders(in CustID int)
+begin
+	select d.orderID,o.OrderDate,d.ProductName,d.Quantity,d.Price
+    from Customers as c
+    join Orders as o on c.CustomerID = o.CustomerID
+    join OrderDetails as d on o.OrderID = d.OrderID
+    where c.CustomerID = CustID;
+    
+    end $
+    delimiter ;
+    
+    drop procedure if exists GetCustomerOrders;
+    
+    call GetCustomerOrders(1); 
+    call GetCustomerOrders(3);
+    
+    
+    -- Que no. 4 
+    
+    delimiter $
+    create procedure GetCustomerLastOrder(in CustID int)
+    begin
+		select d.orderID,o.OrderDate,sum(d.Quantity * d.Price) as TotalAmount
+        from Orders as o
+        join OrderDetails as d on o.OrderID = d.OrderID
+        where o.CustomerID = CustID
+        group by o.OrderID,o.OrderDate
+        order by o.OrderDate desc
+        limit 1;
+    end $
+    delimiter ;
+    
+    drop procedure if exists GetCustomerLastOrder;
+    call GetCustomerLastOrder(1);
+    
+    select * from orders;
+    select * from orderdetails;
+    select * from customers;
+    
+    
+    -- Que no. 5
+    
+    delimiter $
+    create procedure GetProductSales(in item varchar(50))
+    begin
+		select od.ProductName,sum(od.quantity) as totalQuantitySold,
+        sum(od.quantity * od.Price) as totalRevenue from OrderDetails as od
+        where od.ProductName = item group by od.ProductName;
+	end $
+    
+    delimiter ;
+    
+    drop procedure if exists GetProductSales;
+    call GetProductSales("mouse");
+    
+    
+    -- Que no. 3
+    
+    delimiter $ 
+    create procedure GetTopSpendingCustomers(in N int )
+    begin
+		select c.CustomerID, c.name, c.email, sum(od.quantity * od.price) as TotalSpending
+        from customers as c 
+        inner join orders as o on c.customerID = o.customerID
+        inner join orderdetails as od on o.orderID = od.orderID
+        group by c.customerID , c.name, c.email
+        order by TotalSpending desc 
+        limit N;
+	end $ 
+    delimiter ;
+    
+    call GetTopSpendingCustomers(2);
